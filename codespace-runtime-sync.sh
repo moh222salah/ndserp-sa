@@ -463,6 +463,33 @@ echo "ROOT=$ROOT"
 echo "SITE=$SITE"
 echo "INTERVAL=${INTERVAL}s"
 
+# Publish the tracked GitHub logo to Frappe's standard /files URL.
+# This is filesystem-only: no File DocType or other database writes.
+publish_system_logo() {
+  local logo_source="$ROOT/upload/logo.jpeg"
+  local logo_target="$ROOT/sites/$SITE/public/files/logo.jpeg"
+  local temp_target="${logo_target}.tmp.$"
+
+  if [ ! -s "$logo_source" ]; then
+    echo "SYSTEM_LOGO_PUBLISH=FAIL_SOURCE_MISSING:$logo_source"
+    return 1
+  fi
+
+  mkdir -p "$(dirname "$logo_target")"
+  if [ ! -s "$logo_target" ] || ! cmp -s "$logo_source" "$logo_target"; then
+    install -m 0644 "$logo_source" "$temp_target"
+    mv -f "$temp_target" "$logo_target"
+    echo "SYSTEM_LOGO_PUBLISH=COPIED"
+  else
+    echo "SYSTEM_LOGO_PUBLISH=ALREADY_CURRENT"
+  fi
+
+  echo "SYSTEM_LOGO_URL=/files/logo.jpeg"
+  echo "SYSTEM_LOGO_SOURCE_SHA256=$(sha256sum "$logo_source" | awk '{print $1}')"
+  echo "SYSTEM_LOGO_PUBLIC_SHA256=$(sha256sum "$logo_target" | awk '{print $1}')"
+  cmp -s "$logo_source" "$logo_target"
+}
+
 sync_once() {
   git fetch origin main
 
@@ -522,6 +549,12 @@ sync_once() {
     fi
   else
     echo "SOURCE_SYNC=ALREADY_CURRENT"
+  fi
+
+  echo "=== PUBLISH TRACKED SYSTEM LOGO ==="
+  if ! publish_system_logo; then
+    echo "SYSTEM_LOGO_PUBLISH=FAIL"
+    return 25
   fi
 
   echo "=== VERIFY/INSTALL AMIR THEME ON SITE ==="
