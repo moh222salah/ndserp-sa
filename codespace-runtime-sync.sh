@@ -468,7 +468,7 @@ echo "INTERVAL=${INTERVAL}s"
 publish_system_logo() {
   local logo_source="$ROOT/upload/logo.jpeg"
   local logo_target="$ROOT/sites/$SITE/public/files/logo.jpeg"
-  local temp_target="${logo_target}.tmp.$"
+  local temp_target="${logo_target}.tmp"
 
   if [ ! -s "$logo_source" ]; then
     echo "SYSTEM_LOGO_PUBLISH=FAIL_SOURCE_MISSING:$logo_source"
